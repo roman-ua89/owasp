@@ -7,11 +7,41 @@ Resources:
 
 ### Broken Access Control
 
-Access control refers a system that controls access to information or functionality. Broken access controls allow attackers to bypass authorization and perform tasks as though they were privileged users such as administrators. For example a web application could allow a user to change which account they are logged in as simply by changing part of a URL, without any other verification.
+Access control enforces policy such that users cannot act outside of their intended permissions. Failures typically lead to unauthorized information disclosure, modification, or destruction of all data or performing a business function outside the user's limits. Common access control vulnerabilities include:
 
-Access controls can be secured by ensuring that a web application uses authorization tokens* and sets tight controls on them.
+* Violation of the principle of least privilege or deny by default, where access should only be granted for particular capabilities, roles, or users, but is available to anyone.
 
-*Many services issue authorization tokens when users log in. Every privileged request that a user makes will require that the authorization token be present. This is a secure way to ensure that the user is who they say they are, without having to constantly enter their login credentials.
+* Bypassing access control checks by modifying the URL (parameter tampering or force browsing), internal application state, or the HTML page, or by using an attack tool modifying API requests.
+
+* Permitting viewing or editing someone else's account, by providing its unique identifier (insecure direct object references)
+
+* Accessing API with missing access controls for POST, PUT and DELETE.
+
+* Elevation of privilege. Acting as a user without being logged in or acting as an admin when logged in as a user.
+
+* Metadata manipulation, such as replaying or tampering with a JSON Web Token (JWT) access control token, or a cookie or hidden field manipulated to elevate privileges or abusing JWT invalidation.
+
+* CORS misconfiguration allows API access from unauthorized/untrusted origins.
+
+* Force browsing to authenticated pages as an unauthenticated user or to privileged pages as a standard user.
+
+#### How to Prevent
+
+* Access control is only effective in trusted server-side code or server-less API, where the attacker cannot modify the access control check or metadata.
+
+* Except for public resources, deny by default.
+
+* Implement access control mechanisms once and re-use them throughout the application, including minimizing Cross-Origin Resource Sharing (CORS) usage.
+
+* Model access controls should enforce record ownership rather than accepting that the user can create, read, update, or delete any record.
+
+* Unique application business limit requirements should be enforced by domain models.
+
+* Disable web server directory listing and ensure file metadata (e.g., .git) and backup files are not present within web roots.
+
+* Log access control failures, alert admins when appropriate (e.g., repeated failures).
+
+* Rate limit API and controller access to minimize the harm from automated attack tooling.
 
 ### Cryptographic Failures
 
@@ -19,7 +49,25 @@ If web applications do not protect sensitive data such as financial information 
 
 The risk of data exposure can be minimized by encrypting all sensitive data, authenticating all transmissions, and disabling the caching* of any sensitive information. Additionally, web application developers should take care to ensure that they are not unnecessarily storing any sensitive data.
 
-*Caching is the practice of temporarily storing data for re-use. For example, web browsers will often cache webpages so that if a user revisits those pages within a fixed time span, the browser does not have to fetch the pages from the web.
+#### How to Prevent
+
+* Classify data processed, stored, or transmitted by an application. Identify which data is sensitive according to privacy laws, regulatory requirements, or business needs.
+
+* Don't store sensitive data unnecessarily. Discard it as soon as possible or use PCI DSS compliant tokenization or even truncation. Data that is not retained cannot be stolen.
+
+* Make sure to encrypt all sensitive data at rest.
+
+* Ensure up-to-date and strong standard algorithms, protocols, and keys are in place; use proper key management.
+
+* Encrypt all data in transit with secure protocols such as TLS with forward secrecy (FS) ciphers, cipher prioritization by the server, and secure parameters. Enforce encryption using directives like HTTP Strict Transport Security (HSTS).
+
+* Disable caching for response that contain sensitive data.
+
+* Apply required security controls as per the data classification.
+
+* Do not use legacy protocols such as FTP and SMTP for transporting sensitive data.
+
+* Store passwords using strong adaptive and salted hashing functions with a work factor (delay factor), such as Argon2, scrypt, bcrypt or PBKDF2.
 
 ### Injection
 
@@ -31,25 +79,82 @@ In general, Injection attacks can be prevented by validating and/or sanitizing u
 
 ### Insecure Design
 
-Insecure Design includes a range of weaknesses that can be emdedded in the architecture of an application. It focuses on the design of an application, not its implementation. OWASP lists the use of security questions (e.g. "What street did you grow up on?") for password recovery as one example of a workflow that is insecure by design. No matter how perfectly such a workflow is implemented by its developers, the application will still be vulnerable, because more than one person can know the answer to those security questions.
+Insecure Design includes a range of weaknesses that can be emdedded in the architecture of an application. It focuses on the design of an application, not its implementation. 
+Think of it like this: you can build a house with strong locks on the doors (good implementation), but if the overall design of the house has huge, easily accessible windows on the ground floor, it's still insecure (bad design).
+
+Key Characteristics of Insecure Design:
+
+* Missing or Ineffective Security Controls: The application lacks necessary security mechanisms, or the existing ones are poorly implemented or insufficient.
+* Insufficient Security Architecture: The overall architecture of the application doesn't prioritize security. This could include things like:
+  * Lack of proper separation of concerns.
+  * Poorly defined security boundaries.
+* Missing Business Risk Assessment: Not understanding the potential impact of security breaches on the business. What data is most critical? What services are most important?
+* Lack of Secure Development Lifecycle (SDLC): Security considerations are not integrated into every phase of the software development process (design, development, testing, deployment, maintenance).
+* Default-Deny Approach Not Used: Instead of explicitly allowing access, the system should deny everything by default and only allow access to what is specifically permitted.
+* Weak or Missing Authentication/Authorization: As with Broken Access Control, problems with authentication and authorization often stem from design flaws.
+* Insufficient Data Validation: Not properly validating data entering the system can lead to vulnerabilities like injection attacks. This is related to implementation, but the lack of a comprehensive validation strategy is a design issue.
+* Error Handling Problems: Poorly designed error handling can expose sensitive information to attackers.
+* Lack of Auditing and Logging: Without proper logging, it's difficult to detect and respond to attacks. A comprehensive logging strategy is a design consideration.
+
+<i>Scenario 1</i>: Mobile App with No Threat Modeling
+* Insecure Design: The mobile app transmits sensitive data (usernames, passwords) over unencrypted HTTP. There's no threat model to identify the risk of man-in-the-middle attacks on public Wi-Fi networks.
+* Consequence: Attackers intercept user credentials and gain access to accounts.
+
+<i>Scenario 2</i>: Web Application with Insufficient Data Validation
+* Insecure Design: The web application doesn't validate user input before using it in database queries.
+* Consequence: Attackers inject SQL code into the input fields, allowing them to read, modify, or delete data in the database.
 
 ### Security Misconfiguration
 
-Security misconfiguration is the most common vulnerability on the list, and is often the result of using default configurations or displaying excessively verbose errors. For instance, an application could show a user overly-descriptive errors which may reveal vulnerabilities in the application. This can be mitigated by removing any unused features in the code and ensuring that error messages are more general.
+The application might be vulnerable if the application is:
 
-The Security Misconfiguration category includes the XML External Entities (XEE) attack — previously its own category in the 2017 report. This is an attack against a web application that parses XML* input. This input can reference an external entity, attempting to exploit a vulnerability in the parser. An ‘external entity’ in this context refers to a storage unit, such as a hard drive. An XML parser can be duped into sending data to an unauthorized external entity, which can pass sensitive data directly to an attacker. The best ways to prevent XEE attacks are to have web applications accept a less complex type of data, such as JSON, or at the very least to patch XML parsers and disable the use of external entities in an XML application.
+* Missing appropriate security hardening across any part of the application stack or improperly configured permissions on cloud services.
+
+* Unnecessary features are enabled or installed (e.g., unnecessary ports, services, pages, accounts, or privileges).
+
+* Default accounts and their passwords are still enabled and unchanged.
+
+* Error handling reveals stack traces or other overly informative error messages to users.
+
+* For upgraded systems, the latest security features are disabled or not configured securely.
+
+* The security settings in the application servers, application frameworks (e.g., Struts, Spring, ASP.NET), libraries, databases, etc., are not set to secure values.
+
+* The server does not send security headers or directives, or they are not set to secure values.
+
+* The software is out of date or vulnerable
 
 ### Vulnerable and Outdated Components
 
 Many modern web developers use components such as libraries and frameworks in their web applications. These components are pieces of software that help developers avoid redundant work and provide needed functionality; common example include front-end frameworks like React and smaller libraries that used to add share icons or A/B testing. Some attackers look for vulnerabilities in these components which they can then use to orchestrate attacks. Some of the more popular components are used on hundreds of thousands of websites; an attacker finding a security hole in one of these components could leave hundreds of thousands of sites vulnerable to exploit.
 
-Component developers often offer security patches and updates to plug up known vulnerabilities, but web application developers do not always have the patched or most-recent versions of components running on their applications. To minimize the risk of running components with known vulnerabilities, developers should remove unused components from their projects, as well as ensure that they are receiving components from a trusted source that are up to date.
+To minimize the risk of running components with known vulnerabilities, developers should remove unused components from their projects, as well as ensure that they are receiving components from a trusted source that are up to date.
 
 ### Identification and Authentication Failures
 
 Vulnerabilities in authentication (login) systems can give attackers access to user accounts and even the ability to compromise an entire system using an admin account. For example, an attacker can take a list containing thousands of known username/password combinations obtained during a data breach and use a script to try all those combinations on a login system to see if there are any that work.
 
 Some strategies to mitigate authentication vulnerabilities are requiring two-factor authentication (2FA) as well as limiting or delaying repeated login attempts using rate limiting.
+
+Confirmation of the user's identity, authentication, and session management is critical to protect against authentication-related attacks. There may be authentication weaknesses if the application:
+
+* Permits automated attacks such as credential stuffing, where the attacker has a list of valid usernames and passwords.
+
+* Permits brute force or other automated attacks.
+
+* Permits default, weak, or well-known passwords, such as "Password1" or "admin/admin".
+
+* Uses weak or ineffective credential recovery and forgot-password processes, such as "knowledge-based answers," which cannot be made safe.
+
+* Uses plain text, encrypted, or weakly hashed passwords data stores (see A02:2021-Cryptographic Failures).
+
+* Has missing or ineffective multi-factor authentication.
+
+* Exposes session identifier in the URL.
+
+* Reuse session identifier after successful login.
+
+* Does not correctly invalidate Session IDs. User sessions or authentication tokens (mainly single sign-on (SSO) tokens) aren't properly invalidated during logout or a period of inactivity.
 
 ### Software and Data Integrity Failures
 
@@ -60,6 +165,9 @@ To help ensure data and updates have not had their integrity violated, applicati
 ### Security Logging and Monitoring Failures
 
 Many web applications are not taking enough steps to detect data breaches. The average discovery time for a breach is around 200 days after it has happened. This gives attackers a lot of time to cause damage before there is any response. OWASP recommends that web developers should implement logging and monitoring as well as incident response plans to ensure that they are made aware of attacks on their applications.
+* The application cannot detect, escalate, or alert for active attacks in real-time or near real-time.
+
+* You are vulnerable to information leakage by making logging and alerting events visible to a user or an attacker
 
 ### Server-Side Request Forgery
 
